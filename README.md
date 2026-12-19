@@ -15,6 +15,25 @@ gradient, centred headline, rounded cards), so the skill spends its effort on th
 6. **Production** – with the chosen route; several directions can be made in parallel.
 7. **Check and deliver** – it reads frames from the real MP4 and fixes what it finds.
 
+## Examples
+
+Two features of one app, each filmed in several directions from a single brief. Every film is about 30 seconds,
+1080×1920, Arabic, with a score made in code. Click a preview to open the full clip.
+
+**Feature A: session preferences**
+
+| Built-in engine | lemo-opuscar: Pictogram Motion | lemo-opuscar: Isometric People Scene | lemo-opuscar: Tabletop App Flythrough |
+|:---:|:---:|:---:|:---:|
+| [![Built-in engine](examples/preferences-builtin.gif)](examples/preferences-builtin.mp4) | [![Pictogram Motion](examples/preferences-pictogram.gif)](examples/preferences-pictogram.mp4) | [![Isometric People Scene](examples/preferences-isometric.gif)](examples/preferences-isometric.mp4) | [![Tabletop App Flythrough](examples/preferences-tabletop.gif)](examples/preferences-tabletop.mp4) |
+
+**Feature B: anonymous player feedback** (the skill's three-direction shortlist, all three made)
+
+| On-brand: built-in engine | Distinctive: lemo-opuscar Halftone Dossier | Wild card: Blender 3D with overlaid titles |
+|:---:|:---:|:---:|
+| [![Reasons board](examples/feedback-board.gif)](examples/feedback-board.mp4) | [![Case file](examples/feedback-dossier.gif)](examples/feedback-dossier.mp4) | [![The racket remembers](examples/feedback-racket.gif)](examples/feedback-racket.mp4) |
+
+The clips here are reduced to 720p to keep the repository small.
+
 ## Install
 
 ```sh
