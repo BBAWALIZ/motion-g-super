@@ -64,3 +64,7 @@ Everything else is optional and the skill tells you when a direction needs it:
 - The score is synthesised in code. It is a bed, not a produced track; swap in real music when it matters.
 - Third-party tools the skill can guide you to install have their own licences; check them before
   commercial use.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
