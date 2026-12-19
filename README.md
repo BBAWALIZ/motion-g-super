@@ -17,7 +17,7 @@ gradient, centred headline, rounded cards), so the skill spends its effort on th
 
 ## Examples
 
-Two features of one app, each filmed in several directions from a single brief. Every film is about 30 seconds,
+Two features of one app, each filmed in several directions from a single brief. Every film is 30 to 40 seconds,
 1080×1920, Arabic, with a score made in code. Click a preview to open the full clip.
 
 **Feature A: session preferences**
