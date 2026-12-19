@@ -1,0 +1,217 @@
+<!doctype html>
+<!--
+  Motion graphics starter. Open in a browser to preview in real time; render with scripts/render.mjs.
+  Replace the scenes, keep the runtime at the bottom. Timing model:
+    .scene  style="--from:S; --to:E"   visible from S to E seconds (absolute)
+    .in     style="--at:T"             enters T seconds after its scene starts
+    data-count / data-type             number count-up / typed text (data-at, data-dur relative to scene)
+    MG.add(t => ...)                   anything else, as a pure function of absolute time t (seconds)
+-->
+<html lang="en" data-width="1080" data-height="1920" data-fps="30" data-duration="14">
+<head>
+<meta charset="utf-8">
+<title>Motion graphics</title>
+<style>
+  /* ---- Style direction: change these first. One ground, one accent. ---- */
+  :root {
+    --W: 1080px; --H: 1920px;
+    --ground: #000;
+    --ink: #fff;
+    --muted: #8a8a8a;
+    --line: #262626;
+    --card: #0d0d0d;
+    --accent: #ff5a1f;
+    --glow: 0 0 38px color-mix(in srgb, var(--accent) 55%, transparent);
+    --font: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
+    --ease-in: cubic-bezier(.6, 0, .9, .3);
+    --from: 0; --to: 0; --at: 0;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: var(--W); height: var(--H); overflow: hidden; background: var(--ground); }
+  body { position: relative; color: var(--ink); font-family: var(--font); font-weight: 700; -webkit-font-smoothing: antialiased; }
+
+  /* ---- Timeline primitives (keep) ---- */
+  .scene {
+    position: absolute; inset: 0; visibility: hidden;
+    /* safe area: platform UI covers the top, bottom and sides of vertical video */
+    padding: 9% 7% 18%;
+    display: flex; flex-direction: column; align-items: center;
+    animation:
+      scene-on calc((var(--to) - var(--from)) * 1s) linear calc(var(--from) * 1s) 1 none,
+      scene-out .25s var(--ease-in) calc((var(--to) - .25) * 1s) 1 forwards;
+  }
+  .scene.hold { animation: scene-on calc((var(--to) - var(--from)) * 1s) linear calc(var(--from) * 1s) 1 forwards; }
+  @keyframes scene-on { from, to { visibility: visible; } }
+  @keyframes scene-out { to { opacity: 0; transform: scale(.985); } }
+
+  .in { animation: rise .55s var(--ease-out) calc((var(--from) + var(--at)) * 1s) 1 both; }
+  .in.fade  { animation-name: fade; }
+  .in.pop   { animation-name: pop;   animation-duration: .45s; }
+  .in.stamp { animation-name: stamp; animation-duration: .35s; }
+  .in.wipe  { animation-name: wipe;  animation-duration: .6s; }
+  .in.drop  { animation-name: drop;  animation-duration: .7s; animation-timing-function: cubic-bezier(.3, 0, .4, 1); }
+  @keyframes rise  { from { opacity: 0; transform: translateY(36px); } }
+  @keyframes fade  { from { opacity: 0; } }
+  @keyframes pop   { from { opacity: 0; transform: scale(.6); } 70% { transform: scale(1.06); } }
+  @keyframes stamp { from { opacity: 0; transform: rotate(var(--tilt, -6deg)) scale(1.5); } to { transform: rotate(var(--tilt, -6deg)); } }
+  @keyframes wipe  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes drop  { from { opacity: 0; transform: translateY(-420px); } 62% { opacity: 1; transform: translateY(0); } 78% { transform: translateY(-26px); } to { transform: translateY(0); } }
+  /* slow push-in so held layouts are never frozen: add class "push" to a scene's inner wrapper */
+  .push { animation: push calc((var(--to) - var(--from)) * 1s) linear calc(var(--from) * 1s) 1 both; }
+  @keyframes push { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+  /* ---- Components (restyle or replace) ---- */
+  .dots { display: flex; gap: 14px; margin-bottom: 44px; }
+  .dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #444; }
+  .dots i.on { background: var(--accent); border-color: var(--accent); box-shadow: var(--glow); }
+  .index { font-size: 150px; line-height: 1; color: var(--accent); text-shadow: var(--glow); }
+  .hero  { font-size: 420px; line-height: .95; color: var(--accent); text-shadow: var(--glow); }
+  .title { font-size: 78px; margin-top: 36px; text-align: center; }
+  .sub   { font-size: 30px; color: var(--muted); font-weight: 500; margin-top: 14px; }
+  .label { font-size: 34px; letter-spacing: .14em; text-transform: uppercase; }
+  .quote { font-size: 58px; color: var(--muted); font-weight: 500; align-self: flex-start; }
+  .card  { width: 100%; padding: 46px; border: 2px solid var(--line); border-radius: 12px; background: var(--card);
+           font-size: 32px; font-weight: 500; text-align: center; color: #cfcfcf; margin-top: 28px; }
+  .stamp-box { --tilt: -6deg; margin-top: 60px; padding: 14px 34px; border: 5px solid var(--accent); color: var(--accent);
+           font-size: 56px; letter-spacing: .08em; transform: rotate(var(--tilt)); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .chip  { display: inline-block; margin-top: 34px; padding: 12px 34px; border: 3px solid var(--accent); border-radius: 999px;
+           color: var(--accent); font-size: 36px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .row   { display: flex; align-items: center; gap: 56px; margin-top: 90px; }
+  .big   { font-size: 230px; line-height: 1; }
+  .grid  { display: grid; grid-template-columns: repeat(10, 30px); gap: 9px; }
+  .grid i { width: 30px; height: 30px; border: 2px solid #3a3a3a; }
+  .grid i.on { background: #9a9a9a; border-color: #9a9a9a; }
+  .term  { width: 100%; margin-top: 70px; border: 2px solid var(--line); border-radius: 12px; background: var(--card);
+           padding: 30px 36px; font-size: 40px; font-weight: 500; text-align: left; }
+  .term::before { content: "❯ "; color: var(--accent); }
+  .typing::after { content: ""; display: inline-block; width: .55em; height: 1em; margin-left: 4px; background: var(--accent); vertical-align: -.12em; }
+  .chart { width: 100%; height: 300px; margin-top: 70px; }
+  .cta   { font-size: 128px; margin-top: 60px; }
+  .cta b { color: var(--accent); text-shadow: var(--glow); }
+  .mark  { position: absolute; left: 0; right: 0; bottom: 20%; text-align: center; font-size: 36px; letter-spacing: .1em; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- 1. Hook: show the problem (type-on prompt → clone stack → stamp) -->
+<section class="scene" style="--from:0; --to:4">
+  <p class="quote in fade" style="--at:.1">"make me an animation"</p>
+  <div class="card in" style="--at:.9">✦ smooth fade ✦ · · ·</div>
+  <div class="card in" style="--at:1.25">✦ smooth fade ✦ · · ·</div>
+  <div class="card in" style="--at:1.6">✦ smooth fade ✦ · · ·</div>
+  <div class="stamp-box in stamp" style="--at:2.4">SAME LOOK</div>
+</section>
+
+<!-- 2. Promise: count-up hero + label -->
+<section class="scene" style="--from:4; --to:6.8">
+  <div class="push" style="display:flex;flex-direction:column;align-items:center">
+    <div class="hero in pop" style="--at:.05"><span data-count="3" data-at=".05" data-dur=".5">3</span></div>
+    <p class="label in" style="--at:.6">named choices fix it</p>
+  </div>
+</section>
+
+<!-- 3. Item scene: fixed slots (dots → index → title → sub → demo). Duplicate per item. -->
+<section class="scene" style="--from:6.8; --to:11">
+  <div class="dots in fade" style="--at:0"><i class="on"></i><i></i><i></i></div>
+  <div class="index in pop" style="--at:.1">01</div>
+  <h1 class="title in" style="--at:.45">Name a style</h1>
+  <p class="sub in fade" style="--at:.7">one ground · one type · one accent</p>
+
+  <!-- demo A: count-up + grid fill -->
+  <div class="row in fade" style="--at:1">
+    <div class="big"><span data-count="99" data-at="1" data-dur="1.1">0</span></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <!-- demo B: type-on prompt -->
+  <div class="term in" style="--at:2.2"><span data-type="film in the Blueprint style" data-at="2.4" data-cps="22"></span></div>
+  <!-- demo C: line draw, driven from MG.add below -->
+  <svg class="chart in fade" style="--at:1" viewBox="0 0 900 300" fill="none">
+    <path d="M0 250H900M0 150H900M0 50H900" stroke="#1c1c1c" stroke-width="2"/>
+    <path id="line" d="M0 200 C120 60 220 40 320 120 S520 300 640 230 S820 90 900 110" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
+    <circle id="tip" r="10" fill="var(--accent)"/>
+  </svg>
+</section>
+
+<!-- 4. CTA: two-tone slam, then hold a clean final frame ("hold" = no fade-out) -->
+<section class="scene hold" style="--from:11; --to:14">
+  <p class="cta" style="margin-top:300px"><b class="in pop" style="--at:.1; display:inline-block">name</b> <span class="in pop" style="--at:.4; display:inline-block">it</span></p>
+  <p class="sub in fade" style="--at:.9; font-size:40px">then build it</p>
+  <p class="mark in fade" style="--at:1.2">@YOURHANDLE</p>
+</section>
+
+<script>
+/* ---- Runtime (keep). Everything is a pure function of time so the renderer can seek. ---- */
+(() => {
+  const fns = [];
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const ease = {
+    linear: (x) => x,
+    out: (x) => 1 - Math.pow(1 - x, 3),
+    in: (x) => x * x * x,
+    inOut: (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
+  };
+  // progress 0..1 of a window starting at `start` lasting `dur` seconds
+  const prog = (t, start, dur, e = 'out') => ease[e](clamp((t - start) / dur));
+  // seeded random: same seed, same sequence, every render
+  const rand = (seed = 1) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  // absolute start time of the scene an element lives in
+  const sceneFrom = (el) => {
+    const s = el.closest('.scene');
+    return s ? parseFloat(getComputedStyle(s).getPropertyValue('--from')) || 0 : 0;
+  };
+  const at = (el) => sceneFrom(el) + parseFloat(el.dataset.at || 0);
+
+  document.querySelectorAll('[data-count]').forEach((el) => {
+    const start = at(el), dur = parseFloat(el.dataset.dur || 1);
+    const to = parseFloat(el.dataset.count), from = parseFloat(el.dataset.start || 0);
+    fns.push((t) => { el.textContent = Math.round(from + (to - from) * prog(t, start, dur)).toLocaleString('en-US'); });
+  });
+  document.querySelectorAll('[data-type]').forEach((el) => {
+    const start = at(el), text = el.dataset.type, cps = parseFloat(el.dataset.cps || 18);
+    fns.push((t) => {
+      const n = clamp(Math.floor((t - start) * cps), 0, text.length);
+      el.textContent = text.slice(0, n);
+      el.classList.toggle('typing', t >= start && t < start + text.length / cps + 1.2);
+    });
+  });
+
+  window.MG = { add: (f) => fns.push(f), clamp, ease, prog, rand, sceneFrom };
+  window.onFrame = (t) => { for (const f of fns) f(t); };
+
+  // Real-time preview in a normal browser. Add ?t=6.8 to the URL to start from that second.
+  if (!window.__RENDER__) {
+    const offset = parseFloat(new URLSearchParams(location.search).get('t') || 0);
+    if (offset) document.getAnimations().forEach((a) => { a.currentTime = offset * 1000; });
+    const t0 = performance.now();
+    const loop = () => { window.onFrame(offset + (performance.now() - t0) / 1000); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+})();
+
+/* ---- Film-specific code: custom shots as functions of time ---- */
+{
+  // Grid fill: 100 cells, 99 light up in step with the counter (scene-relative 1.0s → 2.1s)
+  const grid = document.getElementById('grid');
+  for (let i = 0; i < 100; i++) grid.appendChild(document.createElement('i'));
+  const cells = [...grid.children], g0 = MG.sceneFrom(grid);
+  MG.add((t) => {
+    const n = Math.round(99 * MG.prog(t, g0 + 1, 1.1));
+    cells.forEach((c, i) => c.classList.toggle('on', i < n));
+  });
+
+  // Line draw: stroke reveals left to right with a dot riding the tip
+  const line = document.getElementById('line'), tip = document.getElementById('tip');
+  const len = line.getTotalLength(), l0 = MG.sceneFrom(line);
+  line.style.strokeDasharray = len;
+  MG.add((t) => {
+    const p = MG.prog(t, l0 + 1.4, 1.6, 'inOut');
+    line.style.strokeDashoffset = len * (1 - p);
+    const pt = line.getPointAtLength(len * p);
+    tip.setAttribute('cx', pt.x); tip.setAttribute('cy', pt.y);
+    tip.style.opacity = p > 0 ? 1 : 0;
+  });
+}
+</script>
+</body>
+</html>
